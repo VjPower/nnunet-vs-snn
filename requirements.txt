@@ -1,0 +1,9 @@
+# PyTorch comes from the pod image (CUDA build). Needs torch >= 2.6 for SpikingJelly 2.1.
+# Versions below are the ones the code was written and smoke-tested against.
+nnunetv2==2.8.1
+spikingjelly==2.1.0
+pyyaml
+pandas
+scipy
+matplotlib
+SimpleITK

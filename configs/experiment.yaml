@@ -1,0 +1,50 @@
+# Experiment definition. Every script reads this file.
+
+dataset_id: 1
+dataset_name: Dataset001_BrainTumour
+configuration: 2d
+plans: nnUNetPlans
+fold: 0
+
+split:
+  seed: 2026          # fixed patient-level split used by every model
+  val_fraction: 0.2   # 484 labelled patients -> 387 train / 97 validation (last semester: 388 train)
+
+# Models. `group` decides which run_all.sh stage trains them.
+#   main     : the Idea 1 comparison
+#   control  : same U-Net without spikes (isolates spiking from the BN/upsampling changes)
+#   ablation : Phase 4 (timesteps, neuron type)
+models:
+  nnunet2d:   {trainer: nnUNetTrainerBaseline,   label: "nnU-Net 2D",               group: main}
+  snn_lif_t4: {trainer: nnUNetTrainerSNN_LIF_T4, label: "Spiking U-Net (LIF, T=4)", group: main}
+  ann_twin:   {trainer: nnUNetTrainerANNTwin,    label: "ANN twin (no spikes)",     group: control}
+  snn_lif_t1: {trainer: nnUNetTrainerSNN_LIF_T1, label: "Spiking U-Net (LIF, T=1)", group: ablation}
+  snn_lif_t2: {trainer: nnUNetTrainerSNN_LIF_T2, label: "Spiking U-Net (LIF, T=2)", group: ablation}
+  snn_lif_t8: {trainer: nnUNetTrainerSNN_LIF_T8, label: "Spiking U-Net (LIF, T=8)", group: ablation}
+  snn_if_t4:  {trainer: nnUNetTrainerSNN_IF_T4,  label: "Spiking U-Net (IF, T=4)",  group: ablation}
+  snn_plif_t4: {trainer: nnUNetTrainerSNN_PLIF_T4, label: "Spiking U-Net (PLIF, T=4)", group: ablation}
+
+main_snn: snn_lif_t4
+main_ann: nnunet2d
+twin_ann: ann_twin
+
+# Last semester's 3D results (different pipeline: reference points only).
+# Fill in the per-region numbers if you have them; null values are left out of tables.
+reference_3d:
+  nnunet3d:   {label: "3D nnU-Net (last sem.)",   dice_mean: 0.732, dice_WT: null, dice_TC: null, dice_ET: 0.584, params_M: 16.7, train_mem_gb: 16.1}
+  swinunetr:  {label: "3D SwinUNETR (last sem.)", dice_mean: 0.811, dice_WT: null, dice_TC: null, dice_ET: null,  params_M: 62.2, train_mem_gb: 30.3}
+
+energy:
+  e_mac_pj: 4.6   # Horowitz 2014, 45 nm, 32-bit float MAC
+  e_ac_pj: 0.9    # 32-bit float add
+  n_cases: 20     # validation patients used to measure ops and firing rates
+
+robustness:
+  models: [nnunet2d, snn_lif_t4, ann_twin, snn_lif_t2, snn_lif_t8]  # models that are missing are skipped
+  n_cases: null   # null = all validation patients
+  use_mirroring: false  # test-time flips off for speed; clean is re-scored the same way
+  corruptions:
+    rician:  [0.03, 0.06, 0.09, 0.12, 0.15]   # sigma / mean brain intensity
+    bias:    [0.1, 0.2, 0.3, 0.4, 0.5]        # Legendre coefficient magnitude
+    gibbs:   [0.8, 0.65, 0.5, 0.4, 0.3]       # fraction of k-space kept (smaller = worse)
+    missing: [0, 1, 2, 3]                     # dropped sequence: FLAIR, T1, T1Gd, T2
