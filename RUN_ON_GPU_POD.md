@@ -64,11 +64,16 @@ bash scripts/run_all.sh main        # nnU-Net 2D + spiking U-Net (Idea 1)
 bash scripts/run_all.sh control     # ANN twin
 bash scripts/run_all.sh report      # -> results/report.md (Q1-Q4 already answerable)
 bash scripts/run_all.sh ablation    # T = 1, 2, 8; IF and PLIF neurons (Phase 4)
-bash scripts/run_all.sh robustness  # Idea 2
-bash scripts/run_all.sh report
 ```
 
-or all of it unattended: `bash scripts/run_all.sh all`.
+or all of it unattended: `bash scripts/run_all.sh all` (main, control, report, ablation, report).
+
+Idea 2 (robustness) is switched off (`robustness.enabled: false` in `configs/experiment.yaml`),
+so `all` skips it. To run it anyway on the trained models, add about 3-6 h:
+
+```bash
+bash scripts/run_all.sh robustness  # Idea 2, optional; also rewrites the report
+```
 
 Rough budget (guesses, not measured; the pilot gives the real numbers for your pod):
 
@@ -77,7 +82,7 @@ Rough budget (guesses, not measured; the pilot gives the real numbers for your p
 | main | nnU-Net 2D (~1-2 h) + SNN T=4 (~5-10 h) | 6-12 h |
 | control | ANN twin | 1-2 h |
 | ablation | T=1, T=2, T=8, IF, PLIF | 25-40 h |
-| robustness + report | 97 patients x 20 conditions x 5 models | 3-6 h |
+| robustness (optional, off) | 97 patients x 20 conditions x 5 models | 3-6 h |
 
 If the budget is tight, run `main`, `control` and `report` first: that answers Idea 1. Then add
 `snn_lif_t2` and `snn_lif_t8` (`bash scripts/train.sh snn_lif_t2`, ...) before IF/PLIF.
@@ -99,8 +104,8 @@ train `nnUNetTrainerSNN_LIF_T4_AdamW` instead (change the `trainer:` of `snn_lif
 rsync -av -e "ssh -p <port>" root@<pod-ip>:/workspace/nnunet-vs-snn/results ~/Downloads/"nnUnet vs SNN"/
 ```
 
-`results/` holds `report.md`, `tables/*.csv`, `figures/*.png`, per-patient metrics and the
-robustness rows. Checkpoints are in `$WORK/nnUNet_results` (about 100 MB per model). Copy them too
+`results/` holds `report.md`, `tables/*.csv`, `figures/*.png`, per-patient metrics (and the
+robustness rows, if you ran Idea 2). Checkpoints are in `$WORK/nnUNet_results` (about 100 MB per model). Copy them too
 if you might rerun evaluation later; then stop the pod.
 
 ## Troubleshooting

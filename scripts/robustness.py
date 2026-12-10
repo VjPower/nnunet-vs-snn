@@ -41,9 +41,13 @@ def main():
     ap.add_argument("--models", nargs="*", default=None)
     ap.add_argument("--n_cases", type=int, default=None)
     ap.add_argument("--hd95", action="store_true", help="also compute HD95 (slower)")
+    ap.add_argument("--force", action="store_true", help="run even if robustness.enabled is false")
     args = ap.parse_args()
     cfg = load_config(args.config)
     rcfg = cfg["robustness"]
+    if not rcfg.get("enabled", True) and not args.force:
+        print("Robustness study disabled (robustness.enabled: false); skipping. Use --force to run it.", flush=True)
+        return
     device = get_device()
 
     models = available_models(cfg, args.models or rcfg["models"])

@@ -40,6 +40,7 @@ energy:
   n_cases: 20     # validation patients used to measure ops and firing rates
 
 robustness:
+  enabled: false  # Idea 2 dropped from the study; `run_all.sh robustness` still runs it on demand
   models: [nnunet2d, snn_lif_t4, ann_twin, snn_lif_t2, snn_lif_t8]  # models that are missing are skipped
   n_cases: null   # null = all validation patients
   use_mirroring: false  # test-time flips off for speed; clean is re-scored the same way

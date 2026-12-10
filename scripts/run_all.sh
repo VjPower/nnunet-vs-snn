@@ -6,8 +6,8 @@
 #   scripts/run_all.sh control     ANN twin (same U-Net, no spikes)
 #   scripts/run_all.sh report      evaluate + cost + analyze on whatever is trained
 #   scripts/run_all.sh ablation    Phase 4: T = 1, 2, 8 and IF / PLIF neurons
-#   scripts/run_all.sh robustness  Idea 2 on the trained models
-#   scripts/run_all.sh all         main, control, report, ablation, robustness, report
+#   scripts/run_all.sh robustness  Idea 2 on the trained models (optional, runs even if disabled in config)
+#   scripts/run_all.sh all         main, control, report, ablation, report (+ robustness if enabled in config)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/env.sh
@@ -58,7 +58,7 @@ case "${1:-}" in
   pilot) pilot ;;
   main|control|ablation) train_group "$1" ;;
   report) report ;;
-  robustness) python scripts/robustness.py; python scripts/analyze.py ;;
+  robustness) python scripts/robustness.py --force; python scripts/analyze.py ;;
   all) train_group main; train_group control; report; train_group ablation
        python scripts/robustness.py; report ;;
   *) sed -n '2,11p' "$0"; exit 1 ;;

@@ -2,8 +2,10 @@
 
 CS 525 course project: a 2D spiking U-Net vs nnU-Net 2D on MSD Task01 (BraTS), measured against
 last semester's 3D nnU-Net (0.732 mean Dice) and SwinUNETR (0.811). It covers Idea 1 (the
-accuracy cost and energy saving of spiking), the Phase 4 ablations (timesteps, neuron type) and
-Idea 2 (robustness to noisy and incomplete MRI).
+accuracy cost and energy saving of spiking) and the Phase 4 ablations (timesteps, neuron type).
+Idea 2 (robustness to noisy and incomplete MRI) is implemented but switched off
+(`robustness.enabled: false` in `configs/experiment.yaml`); run it on demand with
+`bash scripts/run_all.sh robustness`.
 
 **To run it on a rented GPU, follow [RUN_ON_GPU_POD.md](RUN_ON_GPU_POD.md).**
 
@@ -50,11 +52,12 @@ The ANN twin has exactly the same changes, so:
 | MACs, SOPs, firing rate | forward hooks during real sliding-window inference; SOPs counted exactly from the spike maps | `snnseg/opcount.py`, `scripts/cost.py` |
 | estimated energy | 4.6 pJ / MAC, 0.9 pJ / SOP (Horowitz 2014, 45 nm); BN folded, membrane updates not counted | same |
 | parameters, training time and peak memory, inference latency | logged by the trainer each epoch, timed at inference | `nnunet_trainers/snn_trainers.py`, `scripts/cost.py` |
-| robustness | Rician noise, bias field, Gibbs ringing (5 severities each), each sequence missing; relative robustness = corrupted / clean Dice | `snnseg/corruptions.py`, `scripts/robustness.py` |
+| robustness (Idea 2, off by default) | Rician noise, bias field, Gibbs ringing (5 severities each), each sequence missing; relative robustness = corrupted / clean Dice | `snnseg/corruptions.py`, `scripts/robustness.py` |
 
 The four questions from the deck map to sections of `results/report.md`:
 Q1 cost of spiking (with p-values), Q2 gap decomposition 3D → 2D → spiking, Q3 operations and
-energy, Q4 per-region Dice; then the ablation table and the Idea 2 robustness table and plots.
+energy, Q4 per-region Dice; then the ablation table. The Idea 2 robustness table and plots are
+added only if the robustness stage has been run.
 
 ## Decisions to know about
 
@@ -92,7 +95,7 @@ nnunet_trainers/             the nnU-Net trainers (found through $nnUNet_extTrai
 scripts/
   setup_pod.sh               install + sanity checks
   prepare_data.sh            download MSD Task01, convert, plan/preprocess 2D, write split
-  run_all.sh                 pilot | main | control | report | ablation | robustness | all
+  run_all.sh                 pilot | main | control | report | ablation | robustness (optional) | all
   train.sh MODEL             train one model (resumes automatically)
   evaluate.py / cost.py / robustness.py / analyze.py
 tests/test_units.py          fast unit tests (metrics, corruptions, network, op counting)
