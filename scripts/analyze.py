@@ -160,7 +160,7 @@ def main():
         ax.set_xticks(range(3), ["Whole tumour", "Tumour core", "Enhancing tumour"])
         ax.set_ylabel("Dice")
         ax.set_ylim(0, 1)
-        ax.legend(fontsize=7, loc="lower left")
+        ax.legend(fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=len(ms))
         ax.set_title("Q4: Dice by tumour region", fontsize=9, loc="left")
         fig.savefig(R / "figures" / "q4_regions.png")
         plt.close(fig)
@@ -200,9 +200,10 @@ def main():
         e = [cost[m]["energy_mJ_per_volume"] for m in ms]
         ax.barh(y, e, color=[color[m] for m in ms], height=0.6)
         for yi, v in zip(y, e):
-            ax.text(v * 1.05, yi, f"{v:.3g} mJ", va="center", fontsize=8)
+            ax.text(v * 1.08, yi, f"{v:,.0f} mJ" if v >= 100 else f"{v:.1f} mJ", va="center", fontsize=8)
         ax.set_yticks(y, [label[m] for m in ms])
         ax.set_xscale("log")
+        ax.set_xlim(right=max(e) * 4)
         ax.set_xlabel("Estimated energy per patient volume (mJ, log scale)")
         ax.grid(axis="x"), ax.grid(axis="y", visible=False)
         ax.set_title("Q3: Estimated inference energy", fontsize=9, loc="left")
@@ -231,14 +232,46 @@ def main():
             tr = cfg["models"][m]["trainer"]
             neuron, t = tr.split("_")[1], int(tr.split("_T")[1].split("_")[0])
             c = cost.get(m, {})
+            pt = paired(A, m)  # nnU-Net 2D minus this SNN, per patient
+            pv = pt.set_index("region") if pt is not None else None
             rows.append({"neuron": neuron, "T": t, "model": label[m], "Dice mean": fmt(acc[m]["dice_mean"]),
+                         "Dice WT": fmt(acc[m]["dice_WT"]), "Dice TC": fmt(acc[m]["dice_TC"]),
                          "Dice ET": fmt(acc[m]["dice_ET"]),
+                         "gap to nnU-Net 2D (mean)": pv.loc["mean", "difference"] if pv is not None else "",
+                         "p (mean)": pv.loc["mean", "Wilcoxon p"] if pv is not None else "",
+                         "p (WT)": pv.loc["WT", "Wilcoxon p"] if pv is not None else "",
                          "energy (mJ / volume)": fmt(c.get("energy_mJ_per_volume"), 1),
                          "firing rate": fmt(c.get("firing_rate"), 4),
                          "train s/epoch": fmt(c.get("epoch_seconds_median"), 1)})
         t4 = pd.DataFrame(rows).sort_values(["neuron", "T"])
         t4.to_csv(R / "tables" / "ablation.csv", index=False)
-        rep += ["## Phase 4: timesteps and neuron type", "", md_table(t4), ""]
+        rep += ["## Phase 4: timesteps and neuron type", "",
+                "gap = nnU-Net 2D minus the spiking model (positive = spiking loses Dice); p = paired two-sided "
+                "Wilcoxon signed-rank test against nnU-Net 2D over patients.", "", md_table(t4), ""]
+
+        # Accuracy vs estimated energy: every trained model as one point
+        pts = [m for m in order if m in acc and m in cost]
+        if A in pts and len(pts) > 2:
+            fig, ax = plt.subplots(figsize=(5.6, 3.2))
+            xy = {m: (np.log10(cost[m]["energy_mJ_per_volume"]), acc[m]["dice_mean"]) for m in pts}
+            for m in pts:
+                (le, d), e = xy[m], cost[m]["energy_mJ_per_volume"]
+                ax.scatter(e, d, s=60, color=color[m], edgecolor="white", linewidth=1.5, zorder=3)
+                # a neighbour just to the right at about the same Dice would sit on the label: put it on the left
+                blocked = any(0 < xy[o][0] - le < 0.9 and abs(xy[o][1] - d) < 0.002 for o in pts if o != m)
+                ax.annotate(label[m].replace("Spiking U-Net ", "SNN "), (e, d), textcoords="offset points",
+                            xytext=(-7, -3) if blocked else (7, -3), ha="right" if blocked else "left",
+                            fontsize=7, color="#191919")
+            ax.set_xscale("log")
+            ax.set_xlim(right=max(cost[m]["energy_mJ_per_volume"] for m in pts) * 6)
+            lo, hi = ax.get_ylim()
+            ax.set_ylim(lo - 0.002, hi + 0.002)
+            ax.set_xlabel("Estimated energy per patient volume (mJ, log scale)")
+            ax.set_ylabel("Mean Dice")
+            ax.grid(axis="x")
+            ax.set_title("Accuracy vs estimated energy (up and left is better)", fontsize=9, loc="left")
+            fig.savefig(R / "figures" / "ablation_tradeoff.png")
+            plt.close(fig)
         lif = t4[t4.neuron == "LIF"].copy()
         if len(lif) > 1:
             lif["dm"] = lif["Dice mean"].astype(float)

@@ -1,0 +1,27 @@
+{
+ "model": "nnunet2d",
+ "trainer": "nnUNetTrainerBaseline",
+ "params": 20621940,
+ "epochs_logged": 100,
+ "epoch_seconds_median": 14.778835535049438,
+ "train_hours_total": 0.41331394049856396,
+ "train_batch_size": 105,
+ "train_peak_mem_gb": 4.833843231201172,
+ "patch_latency_ms": 3.4986620186828077,
+ "patch_size": [
+  192,
+  160
+ ],
+ "infer_peak_activation_mem_gb": 0.023451805114746094,
+ "macs_per_volume": 908511805440.0,
+ "macs_per_patch": 6692536320.0,
+ "sops_per_volume": 0.0,
+ "sops_per_patch": 0.0,
+ "energy_mJ_per_volume": 4179.154305024001,
+ "energy_mJ_per_patch": 30.785667072000003,
+ "dense_equiv_macs_of_spiking_layers_per_volume": 0.0,
+ "dense_equiv_macs_of_spiking_layers_per_patch": 0.0,
+ "patches_per_volume": 135.75,
+ "n_cases_measured": 20,
+ "volume_seconds_mean": 1.1750096041476354
+}

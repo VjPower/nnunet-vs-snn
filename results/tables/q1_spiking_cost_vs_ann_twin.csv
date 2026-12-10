@@ -1,0 +1,5 @@
+region,ANN twin (no spikes),"Spiking U-Net (LIF, T=4)",difference,Wilcoxon p,n
+WT,0.899,0.891,0.008,0.00027,97
+TC,0.823,0.811,0.012,0.67,97
+ET,0.747,0.741,0.006,0.97,97
+mean,0.823,0.814,0.009,0.53,97

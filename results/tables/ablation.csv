@@ -1,0 +1,7 @@
+neuron,T,model,Dice mean,Dice WT,Dice TC,Dice ET,gap to nnU-Net 2D (mean),p (mean),p (WT),energy (mJ / volume),firing rate,train s/epoch
+IF,4,"Spiking U-Net (IF, T=4)",0.826,0.897,0.828,0.751,-0.000,0.66,0.038,378.3,0.1425,81.7
+LIF,1,"Spiking U-Net (LIF, T=1)",0.802,0.872,0.800,0.735,0.023,0.00065,1.5e-09,33.2,0.0140,26.9
+LIF,2,"Spiking U-Net (LIF, T=2)",0.810,0.880,0.807,0.744,0.015,0.11,1.1e-06,47.6,0.0195,44.9
+LIF,4,"Spiking U-Net (LIF, T=4)",0.814,0.891,0.811,0.741,0.011,0.24,0.00023,78.7,0.0255,81.5
+LIF,8,"Spiking U-Net (LIF, T=8)",0.825,0.898,0.828,0.750,0.000,0.65,0.055,193.0,0.0441,158.6
+PLIF,4,"Spiking U-Net (PLIF, T=4)",0.819,0.892,0.819,0.746,0.006,0.9,0.00087,106.6,0.0425,83.8

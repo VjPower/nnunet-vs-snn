@@ -1,0 +1,9 @@
+model,params (M),train s/epoch,train peak mem (GB),train batch,patch latency (ms),s / volume,GMAC / volume,GSOP / volume,energy (mJ / volume),energy vs nnU-Net 2D,firing rate
+nnU-Net 2D,20.62,14.8,4.8,105,3.5,1.18,908.5,0.0,4179.2,1.000x,
+"Spiking U-Net (LIF, T=4)",20.62,81.5,46.0,105,6.9,2.10,4.8,62.9,78.7,0.019x,0.0255
+ANN twin (no spikes),20.62,24.2,5.6,105,3.1,1.11,908.5,0.0,4179.2,1.000x,
+"Spiking U-Net (LIF, T=1)",20.62,26.9,16.6,105,6.8,2.05,4.8,12.3,33.2,0.008x,0.0140
+"Spiking U-Net (LIF, T=2)",20.62,44.9,26.3,105,7.0,2.07,4.8,28.3,47.6,0.011x,0.0195
+"Spiking U-Net (LIF, T=8)",20.62,158.6,43.4,53,7.0,2.14,4.8,189.9,193.0,0.046x,0.0441
+"Spiking U-Net (IF, T=4)",20.62,81.7,46.0,105,6.9,2.07,4.8,395.8,378.3,0.091x,0.1425
+"Spiking U-Net (PLIF, T=4)",20.62,83.8,46.2,105,7.2,2.09,4.8,93.9,106.6,0.026x,0.0425

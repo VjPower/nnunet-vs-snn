@@ -7,7 +7,46 @@ Idea 2 (robustness to noisy and incomplete MRI) is implemented but switched off
 (`robustness.enabled: false` in `configs/experiment.yaml`); run it on demand with
 `bash scripts/run_all.sh robustness`.
 
-**To run it on a rented GPU, follow [RUN_ON_GPU_POD.md](RUN_ON_GPU_POD.md).**
+**Full write-up: [REPORT.md](REPORT.md).** To run it on a rented GPU, follow
+[RUN_ON_GPU_POD.md](RUN_ON_GPU_POD.md).
+
+## Results
+
+From one full run on an H100 80 GB. All models were trained for 100 epochs on the same
+387 / 97 patient split and scored per patient in 3D on the 97 validation patients. Energy is
+an estimate from operation counts (4.6 pJ per MAC, 0.9 pJ per spike-driven add), not a
+hardware measurement.
+
+| Model | Dice WT | Dice TC | Dice ET | **Dice mean** | Gap to nnU-Net (p) | Est. energy / patient | vs nnU-Net |
+|---|---|---|---|---|---|---|---|
+| nnU-Net 2D | 0.899 | 0.828 | 0.749 | **0.825** | | 4,179 mJ | 1x |
+| ANN twin (no spikes) | 0.899 | 0.823 | 0.747 | **0.823** | | 4,179 mJ | 1x |
+| Spiking U-Net, LIF, T=1 | 0.872 | 0.800 | 0.735 | **0.802** | 0.023 (p<0.001) | 33 mJ | 0.8% |
+| Spiking U-Net, LIF, T=2 | 0.880 | 0.807 | 0.744 | **0.810** | 0.015 (p=0.11) | 48 mJ | 1.1% |
+| **Spiking U-Net, LIF, T=4 (main)** | 0.891 | 0.811 | 0.741 | **0.814** | 0.011 (p=0.24) | **79 mJ** | **1.9%** |
+| Spiking U-Net, LIF, T=8 | 0.898 | 0.828 | 0.750 | **0.825** | 0.000 (p=0.65) | 193 mJ | 4.6% |
+| Spiking U-Net, IF, T=4 | 0.897 | 0.828 | 0.751 | **0.826** | 0.000 (p=0.66) | 378 mJ | 9.1% |
+| Spiking U-Net, PLIF, T=4 | 0.892 | 0.819 | 0.746 | **0.819** | 0.006 (p=0.90) | 107 mJ | 2.6% |
+
+WT / TC / ET = whole tumour, tumour core, enhancing tumour. Gap = nnU-Net 2D minus the model's
+mean Dice; p = paired Wilcoxon signed-rank test over the 97 patients.
+
+![Accuracy vs estimated energy](results/figures/ablation_tradeoff.png)
+
+- **Spiking costs about 1 Dice point**, and that gap is not statistically significant for the
+  main model. The only significant loss is on the whole tumour (under 1 point).
+- **The ANN twin matches nnU-Net**, so the gap comes from the spikes themselves, not from our
+  other changes to the network.
+- **More timesteps or no leak close the gap**: LIF at T = 8 and IF at T = 4 both match nnU-Net 2D.
+- **Every spiking model needs under 10% of nnU-Net's estimated energy.** The main model fires
+  only 2.6% of the time and needs about 50x less. More timesteps and less leak mean more
+  spikes, so accuracy and energy trade off.
+- **On the H100 itself, spiking is slower**: about 2x at inference, 2-11x per training epoch,
+  and up to 10x the training memory. The saving needs event-driven (neuromorphic) hardware.
+- **Enhancing tumour is the least affected region**; whole tumour is the most affected.
+
+Tables, figures and per-patient scores are in [`results/`](results/); the auto-generated
+report is [`results/report.md`](results/report.md).
 
 ## The models
 
@@ -104,5 +143,5 @@ tests/smoke_cpu.sh           end-to-end run on a tiny synthetic dataset (CPU, ~1
 
 Before shipping, this was run locally on CPU: the unit tests, and the full smoke pipeline (nnU-Net
 plan/preprocess → train all trainer types → final validation → evaluate → cost → robustness →
-report) on synthetic data. It has not been run on the real dataset or on a GPU yet. The pilot
-stage on the pod is the first check of that.
+report) on synthetic data. It was then run end to end on the real dataset on an H100 80 GB
+(results above).
