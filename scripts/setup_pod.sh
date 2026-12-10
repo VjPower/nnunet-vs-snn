@@ -2,6 +2,7 @@
 # One-time setup on a fresh GPU pod (Ubuntu + CUDA + PyTorch image).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/env.sh   # also activates the image's venv (e.g. /venv/main on Vast.ai)
 
 python - <<'EOF'
 import sys, torch
@@ -16,14 +17,31 @@ if v[:2] == (2, 9):
     sys.exit("nnU-Net 2.8 excludes torch 2.9.x. Use a pod image with torch 2.6-2.8 or >= 2.10.")
 EOF
 
-pip install -q -r requirements.txt
-command -v tmux >/dev/null || (apt-get update -qq && apt-get install -y -qq tmux >/dev/null) || true
+# Pin the image's CUDA torch so no dependency can replace it with another build.
+CONSTRAINTS="$(mktemp)"
+python - > "$CONSTRAINTS" <<'EOF'
+import importlib.metadata as m
+for p in ("torch", "torchvision", "torchaudio", "triton"):
+    try:
+        print(f"{p}=={m.version(p)}")
+    except m.PackageNotFoundError:
+        pass
+EOF
+python -m pip install -q -c "$CONSTRAINTS" -r requirements.txt
+# SpikingJelly declares torchaudio, tensorboard etc. as hard dependencies but the neuron code
+# used here only needs torch, so install it without dependencies (plus the few it imports).
+python -m pip install -q -c "$CONSTRAINTS" loguru packaging tqdm h5py
+python -m pip install -q --no-deps spikingjelly==2.1.0
+rm -f "$CONSTRAINTS"
+command -v tmux >/dev/null && command -v aria2c >/dev/null || (apt-get update -qq && apt-get install -y -qq tmux aria2 >/dev/null) || true
 
-source scripts/env.sh
 python - <<'EOF'
+import torch
+from spikingjelly.activation_based import neuron, functional, surrogate  # noqa: F401
 from nnunetv2.utilities.find_objects import recursive_find_trainer_class_by_name as f
 for n in ["nnUNetTrainerBaseline", "nnUNetTrainerANNTwin", "nnUNetTrainerSNN_LIF_T4"]:
     print("found trainer", f(n).__name__)
+print("torch still", torch.__version__, "cuda", torch.cuda.is_available())
 EOF
-python -m pytest -q tests 2>/dev/null || python tests/test_units.py
+python tests/test_units.py
 echo "Setup OK. WORK=$WORK  (edit scripts/env.sh or export WORK=... to change)"

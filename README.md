@@ -70,6 +70,11 @@ energy, Q4 per-region Dice; then the ablation table and the Idea 2 robustness ta
   task it learned under SGD, but more slowly than the ANN twin. If its pseudo-Dice is still near 0
   after about 10 epochs, use the fallback trainer `nnUNetTrainerSNN_LIF_T4_AdamW` and report it as
   a deviation.
+- **Batch size.** Every model uses nnU-Net's planned 2D batch (105 slices of 192x160), except
+  the T=8 spiking net, which needs ~92 GB at that batch. It trains with batch 53 and 500
+  iterations per epoch (`BATCH_DIVISOR = 2` in the trainer), so it still sees the same number of
+  slices in 100 epochs. Measured on an H100 80GB: nnU-Net 2D 4.8 GB, ANN twin 5.6 GB, SNN T=4 46 GB,
+  SNN T=8 (half batch) 43 GB.
 - **Corruptions** are applied to raw intensities inside the brain mask, before nnU-Net's
   normalisation, with a fixed seed per (patient, corruption, severity), so every model sees
   identical inputs. I implemented them in numpy instead of calling MONAI's transforms, but with

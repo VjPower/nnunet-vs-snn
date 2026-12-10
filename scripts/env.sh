@@ -4,6 +4,11 @@
 export REPO="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"  # works when sourced from bash or zsh
 export WORK="${WORK:-/workspace/nnunet-vs-snn-work}"
 
+# Pod images often keep PyTorch in a venv (Vast.ai: /venv/main). Activate it if nothing is active.
+if [ -z "${VIRTUAL_ENV:-}" ] && [ -f /venv/main/bin/activate ]; then
+  source /venv/main/bin/activate >/dev/null
+fi
+
 export nnUNet_raw="$WORK/nnUNet_raw"
 export nnUNet_preprocessed="$WORK/nnUNet_preprocessed"
 export nnUNet_results="${nnUNet_results:-$WORK/nnUNet_results}"

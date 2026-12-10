@@ -17,7 +17,7 @@ python scripts/make_split.py
 
 export SNNSEG_EPOCHS=1 SNNSEG_ITERS=3 SNNSEG_VAL_ITERS=1 SNNSEG_BATCH_SIZE=4
 for m in nnunet2d ann_twin snn_lif_t4 snn_lif_t2; do
-  scripts/train.sh "$m" > "$WORK/train_$m.log" 2>&1 || { tail -40 "$WORK/train_$m.log"; exit 1; }
+  bash scripts/train.sh "$m" > "$WORK/train_$m.log" 2>&1 || { tail -40 "$WORK/train_$m.log"; exit 1; }
   echo "trained $m"
 done
 python scripts/evaluate.py --workers 2

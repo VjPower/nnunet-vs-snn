@@ -13,7 +13,16 @@ URL="https://msd-for-monai.s3-us-west-2.amazonaws.com/Task01_BrainTumour.tar"   
 
 if [ ! -d "$nnUNet_raw/Dataset001_BrainTumour" ]; then
   if [ ! -d "$DL/Task01_BrainTumour" ]; then
-    [ -f "$TAR.done" ] || { wget -c -q --show-progress -O "$TAR" "$URL" && touch "$TAR.done"; }
+    if [ ! -f "$TAR.done" ]; then
+      # One HTTP stream from this US bucket can be very slow far from the US; aria2 opens 16.
+      if command -v aria2c >/dev/null; then
+        aria2c -x 16 -s 16 -k 1M -c --file-allocation=none --summary-interval=30 --console-log-level=warn \
+          -d "$DL" -o "$(basename "$TAR")" "$URL"
+      else
+        wget -c -q --show-progress -O "$TAR" "$URL"
+      fi
+      touch "$TAR.done"
+    fi
     echo "md5 (MONAI lists 240a19d752f0d9e9101544901065d872):"; md5sum "$TAR" || true
     tar -xf "$TAR" -C "$DL"
   fi

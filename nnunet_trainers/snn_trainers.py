@@ -55,8 +55,20 @@ class _StudyMixin:
         # (and it does not trace SpikingJelly's stateful neurons reliably).
         return False
 
+    # Models too big for the planned batch (SNN T=8 on 80 GB) split it: batch / k with k x the
+    # iterations per epoch, so they still see the same number of training slices in 100 epochs.
+    BATCH_DIVISOR = 1
+
     def _set_batch_size_and_oversample(self):
         super()._set_batch_size_and_oversample()
+        k = self.BATCH_DIVISOR
+        if k > 1:
+            old = self.batch_size
+            self.batch_size = -(-old // k)
+            self.num_iterations_per_epoch *= k
+            self.num_val_iterations_per_epoch *= k
+            self.print_to_log_file(f"BATCH_DIVISOR={k}: batch size {old} -> {self.batch_size}, "
+                                   f"{self.num_iterations_per_epoch} iterations per epoch (same slices per epoch)")
         bs = _env_int("SNNSEG_BATCH_SIZE")
         if bs:
             self.print_to_log_file(f"SNNSEG_BATCH_SIZE override: batch size {self.batch_size} -> {bs}")
@@ -71,7 +83,7 @@ class _StudyMixin:
     def on_epoch_end(self):
         rec = {"epoch": self.current_epoch, "seconds": time.time() - self._epoch_t0,
                "batch_size": self.batch_size, "iters": self.num_iterations_per_epoch,
-               "val_iters": self.num_val_iterations_per_epoch}
+               "val_iters": self.num_val_iterations_per_epoch, "batch_divisor": self.BATCH_DIVISOR}
         if self.device.type == "cuda":
             rec["peak_mem_gb"] = torch.cuda.max_memory_allocated(self.device) / 1024 ** 3
         self._study_stats.append(rec)
@@ -140,5 +152,5 @@ for _neuron in ("lif", "if", "plif"):
         for _opt in ("sgd", "adamw"):
             _name = f"nnUNetTrainerSNN_{_neuron.upper()}_T{_T}" + ("_AdamW" if _opt == "adamw" else "")
             globals()[_name] = type(_name, (_UNet2DTrainer,), {"SPIKING": True, "T": _T, "NEURON": _neuron,
-                                                                "OPTIMIZER": _opt})
+                                                                "OPTIMIZER": _opt, "BATCH_DIVISOR": 2 if _T >= 8 else 1})
 del _neuron, _T, _opt, _name
