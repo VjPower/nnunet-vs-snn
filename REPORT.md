@@ -170,7 +170,8 @@ nnU-Net 2D (1.9%).
 - **Why it saves so much:** only 2.6% of its neurons fire at each timestep. Each spike
   triggers an addition (0.9 pJ) instead of a multiply-add (4.6 pJ).
 - **What multiply-adds remain:** only the 4.8 GMAC of the first convolution, which sees the
-  real-valued MRI, and of the final readout.
+  real-valued MRI. It runs once, not at every timestep, so it is the same for every T. The
+  final readout reads spikes, so it counts as additions.
 - **Where the firing happens:** the highest-resolution layers fire most, at about 4-6% in
   the first encoder layer and the last decoder layers. The deep, low-resolution layers fire at
   about 1%.
